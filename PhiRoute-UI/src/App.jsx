@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import GraphView from "./components/GraphView";
 import ExplanationPanel from "./components/ExplanationPanel";
 import Legend from "./components/Legend";
-
-
+import Button from "./components/ui/Button";
 
 function App() {
   const [Graph, SetGraph] = useState(null);
@@ -21,9 +20,10 @@ function App() {
   const [StepIndex, SetStepIndex] = useState(0);
   const [GraphSource, SetGraphSource] = useState("synthetic");
 
-
-  
-  
+  // Enable dark mode
+  useEffect(() => {
+    document.documentElement.classList.add('dark');
+  }, []);
 
   async function GenerateGraph() {
     if (GraphSource !== "synthetic") {
@@ -47,7 +47,6 @@ function App() {
     const Data = await Response.json();
     SetGraph(Data);
 
-    // Reset selections
     SetOrigin("");
     SetDestination("");
     SetSolution(null);
@@ -74,25 +73,23 @@ function App() {
     });
 
     const Data = await Response.json();
-      SetSolution(Data);
+    SetSolution(Data);
 
-      // Find dominant path
-      let DominantPath = null;
-      let MaxShare = 0;
+    let DominantPath = null;
+    let MaxShare = 0;
 
-      for (const [Path, Share] of Object.entries(Data.PathSplits)) {
-        if (Share > MaxShare) {
-          MaxShare = Share;
-          DominantPath = Path;
-        }
+    for (const [Path, Share] of Object.entries(Data.PathSplits)) {
+      if (Share > MaxShare) {
+        MaxShare = Share;
+        DominantPath = Path;
       }
+    }
 
-      SetSolution({
-        ...Data,
-        DominantPath: DominantPath,
-        DominantShare: MaxShare,
-      });
-
+    SetSolution({
+      ...Data,
+      DominantPath: DominantPath,
+      DominantShare: MaxShare,
+    });
 
     console.log("Equilibrium Result:", Data);
   }
@@ -111,182 +108,185 @@ function App() {
   }
 
   return (
-    <div style={{ padding: "2rem", fontFamily: "sans-serif" }}>
-      <h1>ΦRoute</h1>
-      <p>Flow-Aware Route Intelligence</p>
-
-      <div
-        style={{
-          border: "1px solid #ddd",
-          padding: "0.75rem",
-          marginBottom: "1rem",
-        }}
-      >
-        <h3 style={{ marginTop: 0 }}>Graph Source</h3>
-
-        <label style={{ display: "block" }}>
-          <input
-            type="radio"
-            checked={GraphSource === "synthetic"}
-            onChange={() => SetGraphSource("synthetic")}
-          />
-          Synthetic Graph
-        </label>
-
-        <label style={{ display: "block", color: "#999" }}>
-          <input type="radio" disabled />
-          Upload Network (coming soon)
-        </label>
-
-        <label style={{ display: "block", color: "#999" }}>
-          <input type="radio" disabled />
-          Real Map (coming soon)
-        </label>
+    <div className="min-h-screen bg-background">
+      {/* Compact Header */}
+      <div className="border-b border-border/40">
+        <div className="container mx-auto px-6 py-4">
+          <h1 className="text-2xl font-semibold tracking-tight">ΦRoute</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Flow-Aware Route Intelligence
+          </p>
+        </div>
       </div>
 
+      <div className="container mx-auto px-6 py-6 max-w-7xl">
+        {/* Configuration Section */}
+        <div className="grid gap-4 md:grid-cols-2 mb-6">
+          {/* Graph Source */}
+          <div className="rounded-lg border border-border/40 bg-card p-4">
+            <h3 className="text-sm font-semibold mb-3">Graph Source</h3>
+            <div className="space-y-2">
+              <label className="flex items-center space-x-2 cursor-pointer text-sm">
+                <input
+                  type="radio"
+                  checked={GraphSource === "synthetic"}
+                  onChange={() => SetGraphSource("synthetic")}
+                  className="h-3.5 w-3.5"
+                />
+                <span>Synthetic Graph</span>
+              </label>
+              <label className="flex items-center space-x-2 opacity-50 text-sm">
+                <input type="radio" disabled className="h-3.5 w-3.5" />
+                <span>Upload Network <span className="text-xs text-muted-foreground">(soon)</span></span>
+              </label>
+              <label className="flex items-center space-x-2 opacity-50 text-sm">
+                <input type="radio" disabled className="h-3.5 w-3.5" />
+                <span>Real Map <span className="text-xs text-muted-foreground">(soon)</span></span>
+              </label>
+            </div>
+          </div>
 
-      <div
-        style={{
-          border: "1px solid #ddd",
-          padding: "0.75rem",
-          marginBottom: "1rem",
-        }}
-      >
-        <h3 style={{ marginTop: 0 }}>Graph Setup</h3>
+          {/* Graph Setup */}
+          <div className="rounded-lg border border-border/40 bg-card p-4">
+            <h3 className="text-sm font-semibold mb-3">Graph Setup</h3>
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <label className="text-xs text-muted-foreground w-16">Nodes</label>
+                <input
+                  type="number"
+                  value={NodeCount}
+                  onChange={(e) => SetNodeCount(Number(e.target.value))}
+                  className="flex-1 h-6 rounded-md border border-border/40 bg-slate-200 px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring"
+                />
+              </div>
 
-        <label>Nodes: </label>
-        <input
-          type="number"
-          value={NodeCount}
-          min={2}
-          onChange={(e) => SetNodeCount(Number(e.target.value))}
-          style={{ width: "60px", marginRight: "1rem" }}
-        />
+              <div className="flex items-center gap-3">
+                <label className="text-xs text-muted-foreground w-16">Edges</label>
+                <input
+                  type="number"
+                  value={EdgeCount}
+                  min={NodeCount - 1}
+                  onChange={(e) => SetEdgeCount(Number(e.target.value))}
+                  className="flex-1 h-8 rounded-md border border-border/40 bg-input px-3 text-sm focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring"
+                />
+              </div>
 
-        <label>Edges: </label>
-        <input
-          type="number"
-          value={EdgeCount}
-          min={NodeCount - 1}
-          onChange={(e) => SetEdgeCount(Number(e.target.value))}
-          style={{ width: "60px", marginRight: "1rem" }}
-        />
+              <Button onClick={GenerateGraph} disabled={Loading} className="w-full mt-1" size="sm">
+                {Loading ? "Generating..." : "Generate Graph"}
+              </Button>
+            </div>
+          </div>
+        </div>
 
-        <button onClick={GenerateGraph} disabled={Loading}>
-          {Loading ? "Generating..." : "Generate Graph"}
-        </button>
-      </div>
+        {/* Traffic Query Section */}
+        {Graph && (
+          <>
+            <div className="rounded-lg border border-border/40 bg-card p-4 mb-4">
+              <h3 className="text-sm font-semibold mb-3">Traffic Query</h3>
+              <div className="grid gap-3 md:grid-cols-3 mb-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs text-muted-foreground">Origin</label>
+                  <select
+                    value={Origin}
+                    onChange={(e) => SetOrigin(e.target.value)}
+                    className="w-full h-8 rounded-md border border-border/40 bg-input px-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring"
+                  >
+                    <option value="">Select</option>
+                    {Graph.Nodes.map((Node) => (
+                      <option key={Node} value={Node}>
+                        {Node}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
+                <div className="space-y-1.5">
+                  <label className="text-xs text-muted-foreground">Destination</label>
+                  <select
+                    value={Destination}
+                    onChange={(e) => SetDestination(e.target.value)}
+                    className="w-full h-8 rounded-md border border-border/40 bg-input px-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring"
+                  >
+                    <option value="">Select</option>
+                    {Graph.Nodes.map((Node) => (
+                      <option key={Node} value={Node}>
+                        {Node}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
+                <div className="space-y-1.5">
+                  <label className="text-xs text-muted-foreground">Demand</label>
+                  <input
+                    type="number"
+                    value={Demand}
+                    onChange={(e) => SetDemand(Number(e.target.value))}
+                    className="w-full h-8 rounded-md border border-border/40 bg-input px-3 text-sm focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring"
+                  />
+                </div>
+              </div>
 
-      {Graph && (
-        <>
-          <div
-            style={{
-              border: "1px solid #ddd",
-              padding: "0.75rem",
-              marginBottom: "1rem",
-            }}
-          >
-            <h3 style={{ marginTop: 0 }}>Traffic Query</h3>
-
-            <label>Origin: </label>
-            <select
-              value={Origin}
-              onChange={(e) => SetOrigin(e.target.value)}
-            >
-              <option value="">Select</option>
-              {Graph.Nodes.map((Node) => (
-                <option key={Node} value={Node}>
-                  {Node}
-                </option>
-              ))}
-            </select>
-
-            <label style={{ marginLeft: "1rem" }}>Destination: </label>
-            <select
-              value={Destination}
-              onChange={(e) => SetDestination(e.target.value)}
-            >
-              <option value="">Select</option>
-              {Graph.Nodes.map((Node) => (
-                <option key={Node} value={Node}>
-                  {Node}
-                </option>
-              ))}
-            </select>
-
-            <label style={{ marginLeft: "1rem" }}>Demand: </label>
-            <input
-              type="number"
-              value={Demand}
-              onChange={(e) => SetDemand(Number(e.target.value))}
-              style={{ width: "80px" }}
-            />
-
-
-            <button
-              onClick={SolveEquilibrium}
-              style={{ marginLeft: "1rem" }}
-              >
-              Solve Equilibrium
-            </button>
-
+              <Button onClick={SolveEquilibrium} className="w-full" size="sm">
+                Solve Equilibrium
+              </Button>
 
               {Solution && Solution.DominantPath && (
-                <p style={{ marginTop: "1rem" }}>
-                  Most users ({(Solution.DominantShare * 100).toFixed(1)}%)
-                  take the route: <b>{Solution.DominantPath}</b>
-                </p>
+                <div className="mt-3 rounded-md bg-accent/50 border border-border/40 px-3 py-2">
+                  <p className="text-xs text-foreground/90">
+                    <span className="font-semibold">
+                      {(Solution.DominantShare * 100).toFixed(1)}% of users
+                    </span>{" "}
+                    take the route: <span className="font-mono text-xs">{Solution.DominantPath}</span>
+                  </p>
+                </div>
               )}
-          </div>
+            </div>
 
-          <div style={{ marginTop: "0.75rem" }}>
-            <button onClick={ResetSolution}>
-              Reset Solution
-            </button>
+            {/* Action Buttons */}
+            <div className="flex gap-2 mb-6">
+              <Button variant="outline" onClick={ResetSolution} size="sm">
+                Reset Solution
+              </Button>
+              <Button variant="outline" onClick={ResetGraph} size="sm">
+                Reset Graph
+              </Button>
+            </div>
 
-            <button
-              onClick={ResetGraph}
-              style={{ marginLeft: "0.75rem" }}
-            >
-              Reset Graph
-            </button>
-          </div>
+            {/* Visualization Grid */}
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div className="rounded-lg border border-border/40 bg-card/50 backdrop-blur-sm p-4">
+                <h3 className="text-sm font-semibold mb-3">Network Visualization</h3>
+                <div className="rounded-md bg-background/50 border border-border/30 p-4">
+                  <GraphView
+                    nodes={Graph.Nodes}
+                    edges={Graph.Edges}
+                    solution={Solution}
+                    stepIndex={StepIndex}
+                  />
+                </div>
+              </div>
 
+              <div className="space-y-4">
+                <div className="rounded-lg border border-border/40 bg-card/50 backdrop-blur-sm p-4">
+                  <Legend />
+                </div>
 
-
-
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "2fr 1fr",
-              gap: "1.5rem",
-              marginTop: "2rem",
-            }}
-          >
-            <GraphView
-              nodes={Graph.Nodes}
-              edges={Graph.Edges}
-              solution={Solution}
-              stepIndex={StepIndex}
-            />
-
-            <Legend />
-
-            <ExplanationPanel
-              solution={Solution}
-              origin={Origin}
-              destination={Destination}
-              demand={Demand}
-              stepIndex={StepIndex}
-              setStepIndex={SetStepIndex}
-            />
-          </div>
-
-        </>
-      )}
+                <div className="rounded-lg border border-border/40 bg-card/50 backdrop-blur-sm p-4">
+                  <ExplanationPanel
+                    solution={Solution}
+                    origin={Origin}
+                    destination={Destination}
+                    demand={Demand}
+                    stepIndex={StepIndex}
+                    setStepIndex={SetStepIndex}
+                  />
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
